@@ -1,0 +1,38 @@
+# Docker Compose for 749b821b-5f9c-4a5b-ba16-b0b85dc82c87 Microservices
+version: '3.8'
+
+services:
+
+  # --- Service Discovery ---
+  eureka-server:
+    image: steeltoeoss/eureka-server:latest
+    container_name: eureka-server
+    ports:
+      - '8761:8761'
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8761/actuator/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- API Gateway ---
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - '8080:8080'
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - microservices-net
+
+networks:
+  microservices-net:
+    driver: bridge
+
+volumes:
